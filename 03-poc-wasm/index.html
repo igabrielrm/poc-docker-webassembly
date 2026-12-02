@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>POC WebAssembly: Fibonacci</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: #172033;
+      background: #f3f6fb;
+    }
+
+    body {
+      box-sizing: border-box;
+      display: grid;
+      min-height: 100vh;
+      margin: 0;
+      padding: 2rem 1rem;
+      place-items: center;
+    }
+
+    main {
+      width: min(100%, 38rem);
+      padding: 2rem;
+      border: 1px solid #dce3ee;
+      border-radius: 1rem;
+      background: white;
+      box-shadow: 0 1rem 2.5rem #18294a12;
+    }
+
+    h1 { margin-top: 0; }
+    p { line-height: 1.6; color: #4b5870; }
+
+    form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: end;
+      margin: 1.5rem 0;
+    }
+
+    label { display: grid; gap: 0.4rem; font-weight: 600; }
+
+    input, button {
+      box-sizing: border-box;
+      min-height: 2.75rem;
+      padding: 0.6rem 0.8rem;
+      border: 1px solid #c8d2e1;
+      border-radius: 0.5rem;
+      font: inherit;
+    }
+
+    input { width: 9rem; }
+    button { border-color: #2359d1; color: white; background: #2359d1; cursor: pointer; }
+    button:disabled { opacity: 0.55; cursor: wait; }
+    output { display: block; min-height: 1.5rem; color: #a32626; }
+
+    dl {
+      display: grid;
+      grid-template-columns: minmax(8rem, 0.7fr) 1.3fr;
+      gap: 0.75rem 1rem;
+      margin-bottom: 0;
+    }
+
+    dt { color: #4b5870; }
+    dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    code { padding: 0.1rem 0.3rem; border-radius: 0.25rem; background: #eef2f8; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>WebAssembly en el navegador</h1>
+    <p>
+      Calcula Fibonacci recursivo con un módulo Wasm y con JavaScript.
+      La función se limita a valores de 0 a 35 para mantener la demostración ágil.
+    </p>
+
+    <form id="benchmark-form">
+      <label for="number">Número (0–35)</label>
+      <input id="number" name="number" type="number" min="0" max="35" value="30" required>
+      <button id="run-button" type="submit" disabled>Cargando Wasm…</button>
+    </form>
+
+    <output id="message" aria-live="polite"></output>
+    <dl>
+      <dt>Resultado Wasm</dt>
+      <dd id="wasm-result">—</dd>
+      <dt>Tiempo Wasm</dt>
+      <dd id="wasm-time">—</dd>
+      <dt>Resultado JavaScript</dt>
+      <dd id="js-result">—</dd>
+      <dt>Tiempo JavaScript</dt>
+      <dd id="js-time">—</dd>
+    </dl>
+    <p>
+      El módulo se instancia desde bytes incluidos en esta página; <code>modulo.wat</code>
+      es su versión de texto legible. Las mediciones son orientativas y dependen del navegador.
+    </p>
+  </main>
+
+  <script type="module">
+    const wasmBytes = new Uint8Array([
+      0, 97, 115, 109, 1, 0, 0, 0,
+      1, 6, 1, 96, 1, 127, 1, 127,
+      3, 2, 1, 0,
+      7, 13, 1, 9, 102, 105, 98, 111, 110, 97, 99, 99, 105, 0, 0,
+      10, 30, 1, 28, 0, 32, 0, 65, 1, 76, 4, 127, 32, 0, 5,
+      32, 0, 65, 1, 107, 16, 0, 32, 0, 65, 2, 107, 16, 0, 106, 11, 11,
+    ]);
+
+    const form = document.querySelector("#benchmark-form");
+    const input = document.querySelector("#number");
+    const button = document.querySelector("#run-button");
+    const message = document.querySelector("#message");
+    let wasmFibonacci;
+
+    function fibonacci(n) {
+      if (n <= 1) return n;
+      return fibonacci(n - 1) + fibonacci(n - 2);
+    }
+
+    function measure(fn, n) {
+      const start = performance.now();
+      const result = fn(n);
+      return { result, elapsed: performance.now() - start };
+    }
+
+    try {
+      const { instance } = await WebAssembly.instantiate(wasmBytes);
+      wasmFibonacci = instance.exports.fibonacci;
+      button.disabled = false;
+      button.textContent = "Calcular y comparar";
+    } catch (error) {
+      message.textContent = `No se pudo cargar WebAssembly: ${error.message}`;
+      button.textContent = "Wasm no disponible";
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const n = Number(input.value);
+
+      if (!Number.isInteger(n) || n < 0 || n > 35) {
+        message.textContent = "Introduce un entero entre 0 y 35.";
+        return;
+      }
+
+      message.textContent = "";
+      const wasm = measure(wasmFibonacci, n);
+      const js = measure(fibonacci, n);
+      document.querySelector("#wasm-result").textContent = String(wasm.result);
+      document.querySelector("#wasm-time").textContent = `${wasm.elapsed.toFixed(3)} ms`;
+      document.querySelector("#js-result").textContent = String(js.result);
+      document.querySelector("#js-time").textContent = `${js.elapsed.toFixed(3)} ms`;
+    });
+  </script>
+</body>
+</html>
