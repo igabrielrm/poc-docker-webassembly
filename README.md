@@ -1,13 +1,11 @@
-# Docker y WebAssembly: consulta comparativa y POCs
+# Docker y WebAssembly: pruebas de concepto
 
-Proyecto académico que presenta conceptos fundamentales de Docker y WebAssembly, junto con dos pruebas de concepto ligeras y ejecutables localmente.
+Proyecto académico con dos pruebas de concepto ligeras y ejecutables localmente: un servidor JSON en Docker y una demostración de WebAssembly en el navegador.
 
 ## Estructura
 
 ```text
 .
-├── 01-consulta-teorica/
-│   └── consulta_docker_wasm.md
 ├── 02-poc-docker/
 │   ├── app.py
 │   ├── Dockerfile
@@ -16,7 +14,6 @@ Proyecto académico que presenta conceptos fundamentales de Docker y WebAssembly
 │   ├── index.html
 │   ├── modulo.wat
 │   └── README.md
-├── informe_entrega.html
 └── .gitignore
 ```
 
@@ -48,7 +45,3 @@ python -m http.server 8000
 ```
 
 Abre <http://localhost:8000> en el navegador, introduce un número de 0 a 35 y pulsa **Calcular y comparar**. La página instancia WebAssembly desde bytes incluidos en `index.html` y compara Fibonacci recursivo con JavaScript. Detén el servidor con `Ctrl+C`.
-
-## Informe para PDF
-
-Abre `informe_entrega.html` en un navegador y usa `Ctrl+P` → **Guardar como PDF**. Activa **Gráficos de fondo** para conservar el diseño. Las capturas son opcionales: en cada recuadro selecciona `evidencia-docker.png` o `evidencia-wasm.png`; la imagen elegida aparecerá en el informe y en la impresión.
